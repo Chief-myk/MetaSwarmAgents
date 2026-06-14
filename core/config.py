@@ -36,11 +36,23 @@ def get_model_client(temperature: float = 0.7) -> OpenAIChatCompletionClient:
     openai_key = os.getenv("OPENAI_API_KEY")
     if openai_key:
         model = os.getenv("OPENAI_MODEL", "gpt-4o")
+        # return OpenAIChatCompletionClient(
+        #     model=model,
+        #     api_key=openai_key,
+        #     temperature=temperature,
+        # )
         return OpenAIChatCompletionClient(
-            model=model,
-            api_key=openai_key,
-            temperature=temperature,
-        )
+    model=model,
+    api_key=openai_key,
+    base_url="https://openrouter.ai/api/v1",
+    temperature=temperature,
+    model_info={
+        "vision": False,
+        "function_calling": True,
+        "json_output": True,
+        "family": "unknown",
+    },
+)
 
     raise EnvironmentError(
         "No LLM credentials found. Set either OPENAI_API_KEY or "

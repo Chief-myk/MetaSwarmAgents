@@ -2,6 +2,7 @@
 
 import time
 import asyncio
+import concurrent.futures
 from datetime import datetime, timezone
 
 from autogen_agentchat.agents import AssistantAgent
@@ -71,9 +72,43 @@ def call_traced_agent_sync(
     run_id: str,
 ) -> str:
     """Synchronous wrapper for call_traced_agent."""
-    return asyncio.run(call_traced_agent(
-        agent, message,
-        agent_id=agent_id,
-        registry=registry,
-        run_id=run_id,
-    ))
+    try:
+        # On Windows, calling asyncio.run() multiple times can fail.
+        # Check if there's already an event loop running.
+        loop = asyncio.get_event_loop()
+        if loop.is_running():
+            # If loop is already running, we can't use asyncio.run()
+            # Create a task and run it to completion
+            import concurrent.futures
+            with concurrent.futures.ThreadPoolExecutor() as pool:
+                future = pool.submit(
+                    asyncio.run,
+                    call_traced_agent(
+                        agent, message,
+                        agent_id=agent_id,
+                        registry=registry,
+                        run_id=run_id,
+                    )
+                )
+                return future.result()
+        else:
+            # No loop running, we can use asyncio.run() directly
+            return asyncio.run(call_traced_agent(
+                agent, message,
+                agent_id=agent_id,
+                registry=registry,
+                run_id=run_id,
+            ))
+    except RuntimeError:
+        # Fallback: create new event loop
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            return loop.run_until_complete(call_traced_agent(
+                agent, message,
+                agent_id=agent_id,
+                registry=registry,
+                run_id=run_id,
+            ))
+        finally:
+            loop.close()

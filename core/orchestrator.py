@@ -265,7 +265,7 @@ class Orchestrator:
         # Shadow
         print("\n  [4/6] Shadow — running A/B test with v2.0...")
         time.sleep(1)
-        shadow_output = run_shadow(self.registry, run_id)
+        shadow_output = run_shadow(self.registry, run_id, bottleneck["failing_agent"])
         self.registry.emit_event({
             "type": "shadow_complete",
             "run_id": run_id,
